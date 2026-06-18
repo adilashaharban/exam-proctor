@@ -1,0 +1,17 @@
+venv/
+venv310/
+
+__pycache__/
+*.pyc
+
+*.npy
+*.pt
+
+.vscode/
+.idea/
+
+.env
+
+.streamlit/
+
+database/embeddings/
