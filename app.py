@@ -6,7 +6,7 @@ import numpy as np
 from engines.face_mesh import process_face_mesh
 from engines.face_recognition import get_face_embedding, cosine_similarity
 from engines.object_detection import detect_objects
-
+from engines.risk_engine import calculate_risk_score, get_risk_level
 # Streamlit layout configuration
 st.set_page_config(
     page_title="AI Proctoring MVP",
@@ -115,6 +115,23 @@ if run_feed:
                 book_detected = "Yes"
                 cv2.rectangle(frame, (x1, y1), (x2, y2), (255, 165, 0), 2)
                 cv2.putText(frame, f"BOOK {conf}", (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 165, 0), 2)
+        # --- RISK ENGINE: Convert detections into active violations ---
+        active_violations = []
+
+        if phone_detected == "Yes":
+            active_violations.append("PHONE_DETECTED")
+
+        if book_detected == "Yes":
+            active_violations.append("BOOK_DETECTED")
+
+        if person_count > 1:
+            active_violations.append("MULTIPLE_FACE")
+
+        if eye_direction != "CENTER":
+            active_violations.append("LOOKING_AWAY")
+
+        risk_score = calculate_risk_score(active_violations)
+        risk_level = get_risk_level(risk_score)
 
         # Handle capturing reference face embedding
         if capture_button:
@@ -129,7 +146,7 @@ if run_feed:
 
         # --- PROCESS 3: InsightFace Verification (Runs EVERY 20th Frame) ---
         if st.session_state.ref_embedding is not None:
-            if frame_count % 20 == 0 or frame_count == 1:
+            if frame_count % 40 == 0 or frame_count == 1:
                 live_emb = get_face_embedding(frame)
                 if live_emb is not None:
                     similarity = cosine_similarity(st.session_state.ref_embedding, live_emb)
@@ -170,6 +187,25 @@ if run_feed:
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         video_placeholder.image(frame_rgb, channels="RGB", use_container_width=True)
 
+        # active_violations = []
+
+        # if phone_detected == "Yes":
+        #     active_violations.append("PHONE_DETECTED")
+
+        # if book_detected == "Yes":
+        #     active_violations.append("BOOK_DETECTED")
+
+        # if person_count > 1:
+        #     active_violations.append("MULTIPLE_FACE")
+
+        # if eye_direction != "CENTER":
+        #     active_violations.append("LOOKING_AWAY")
+
+        # risk_score = calculate_risk_score(active_violations)
+        # risk_level = get_risk_level(risk_score)
+
+        risk_score = 0
+        risk_level = "SAFE"
         # Update metrics dynamically inside placeholders
         m_faces.metric("Face Count", face_count)
         m_eye.metric("Eye Direction", eye_direction)
